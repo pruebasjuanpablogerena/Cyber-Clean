@@ -2,10 +2,12 @@ package com.cybercleaner.app.ui.theme
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -128,5 +130,9 @@ val AccentGradient: Brush get() = Brush.horizontalGradient(listOf(AccentDeep, Ac
 /** La app usa siempre este tema oscuro. */
 @Composable
 fun CyberCleanTheme(darkTheme: Boolean = true, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = CyberScheme, typography = CyberTypography, content = content)
+    MaterialTheme(colorScheme = CyberScheme, typography = CyberTypography) {
+        // Los fondos son degradados/transparentes, así que ningún Surface fija el color del texto:
+        // sin esto, todo Text sin color explícito salía en negro sobre fondo oscuro.
+        CompositionLocalProvider(LocalContentColor provides CyberScheme.onSurface, content = content)
+    }
 }

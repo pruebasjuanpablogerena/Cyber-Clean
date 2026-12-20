@@ -52,7 +52,8 @@ class FfmpegEngine @Inject constructor(
                 audioCodec = audio?.codec,
                 channelLayout = audio?.getStringProperty("channel_layout"),
             )
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            // Throwable (no solo Exception): un fallo al cargar la librería nativa/clases no debe cerrar la app.
             empty
         }
     }

@@ -19,8 +19,8 @@ android {
         applicationId = "com.cybercleaner.app"
         minSdk = 29
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.6.0"
+        versionCode = 5
+        versionName = "1.6.1"
         // FFmpeg solo se publica para 64 bits (todos los móviles actuales)
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -138,4 +138,7 @@ dependencies {
     // OJO: la variante "-gpl" es GPL-3.0. Para uso personal/sideload no hay problema; si distribuyes
     // la app, debes publicar su código bajo GPL. Para una app cerrada usa "ffmpeg-kit-full" (LGPL).
     implementation("dev.ffmpegkit-maintained:ffmpeg-kit-full-gpl:8.1.7")
+    // FFmpegKitConfig usa com.arthenica.smartexception.java.Exceptions; el fork no la trae en runtime
+    // y sin ella la app se cierra (NoClassDefFoundError) al abrir cualquier audio/video.
+    implementation("com.arthenica:smart-exception-java:0.2.1")
 }
