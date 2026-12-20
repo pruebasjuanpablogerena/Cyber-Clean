@@ -1,0 +1,6 @@
+Borrador mágico — modelo de IA incluido
+
+MI-GAN (migan_pipeline_v2.onnx): "MI-GAN: A Simple Baseline for Image Inpainting on Mobile Devices",
+A. Sargsyan, S. Navasardyan, X. Xu, H. Shi (Picsart AI Research), ICCV 2023. Licencia MIT (ver MIGAN_LICENSE.txt).
+Exportación ONNX de andraniksargsyan/migan, sin modificaciones. SHA-256:
+6f1f3530a1a2324b19752018ce756088b07973cda8d7d890034ace5c8a48c40b
