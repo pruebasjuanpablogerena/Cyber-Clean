@@ -100,3 +100,13 @@ Antes de analizar eliges una o varias carpetas (con foto de portada y número de
 ## Subir a GitHub
 No subas el proyecto arrastrando archivos en el navegador: omite carpetas (p. ej. `app/src/main/res`) y rechaza archivos de más de 25 MB (el modelo `migan_pipeline_v2.onnx` pesa 28 MB).
 Usa `SUBIR_A_GITHUB.bat` (Windows) o `subir_a_github.sh` (Linux/Mac), que necesitan Git instalado. El workflow verifica que el proyecto esté completo antes de compilar. Mantén el repositorio PRIVADO (incluye la clave de firma).
+
+## Versión para PC (Windows) — carpeta `desktop/`
+App de escritorio en Kotlin + Compose Multiplatform (build independiente del APK). Se compila en GitHub Actions
+con el workflow **Windows Build** y genera: instalador `.exe`, instalador `.msi` y versión portable `.zip`
+(en *Actions → Artifacts* y en *Releases*). Incluye `ffmpeg.exe`/`ffprobe.exe` (descargados por el workflow).
+
+Módulos: Limpieza profunda (temp, caché de Chrome/Edge/Firefox, miniaturas, papelera), Archivos grandes y duplicados
+(a la papelera), Galería inteligente (borrosas y repetidas), Convertidor (video/audio/imagen), Estudio de audio
+(quitar voz, aislar voz, mejorar) y RAM y programas. Pendiente para la siguiente versión: Borrador mágico y Asistente IA.
+Para compilar en local: `cd desktop && gradle run` (necesita JDK 17 y ffmpeg en el PATH).
