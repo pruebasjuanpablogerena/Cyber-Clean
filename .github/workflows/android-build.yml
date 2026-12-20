@@ -1,0 +1,119 @@
+name: Android Build
+
+on:
+  push:
+    branches: [ "**" ]
+  pull_request:
+  workflow_dispatch:
+
+# Necesario para crear el Release con los APK
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verificar que el proyecto esta completo
+        run: |
+          missing=0
+          for f in \
+            build.gradle.kts settings.gradle.kts gradle.properties \
+            app/build.gradle.kts app/proguard-rules.pro \
+            app/src/main/AndroidManifest.xml \
+            app/src/main/res/values/strings.xml \
+            app/src/main/res/values/colors.xml \
+            app/src/main/res/values/themes.xml \
+            app/src/main/res/values-night/colors.xml \
+            app/src/main/res/drawable/ic_launcher_foreground.xml \
+            app/src/main/res/mipmap-anydpi/ic_launcher.xml \
+            app/src/main/res/mipmap-anydpi/ic_launcher_round.xml \
+            app/src/main/res/xml/accessibility_service_config.xml \
+            app/src/main/res/font/exo2_variable.ttf \
+            app/src/main/res/font/orbitron_variable.ttf \
+            app/keystore/cyberclean.jks; do
+            if [ ! -f "$f" ]; then echo "::error::Falta el archivo $f"; missing=1; fi
+          done
+          kt=$(find app/src/main/java -name '*.kt' 2>/dev/null | wc -l)
+          if [ "$kt" -lt 69 ]; then echo "::error::Faltan archivos de codigo: hay $kt .kt y deberian ser 69 (revisa app/src/main/java)"; missing=1; fi
+          if [ ! -f app/src/main/assets/migan_pipeline_v2.onnx ] && ! ls model-parts/migan.part* >/dev/null 2>&1; then
+            echo "::error::Falta el modelo de IA: sube la carpeta model-parts (migan.part00 y migan.part01)"; missing=1
+          fi
+          exit $missing
+
+      - name: Preparar modelo de IA (une los trozos si hace falta)
+        run: |
+          MODEL=app/src/main/assets/migan_pipeline_v2.onnx
+          if [ ! -f "$MODEL" ]; then
+            mkdir -p app/src/main/assets
+            cat model-parts/migan.part* > "$MODEL"
+          fi
+          echo "6f1f3530a1a2324b19752018ce756088b07973cda8d7d890034ace5c8a48c40b  $MODEL" | sha256sum -c -
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          # Se indican los paquetes a mano para evitar el paquete obsoleto "tools" que falla por defecto
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+
+      - name: Gradle 8.10.2 (con caché)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+
+      # Opcional: si defines los secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS y KEY_PASSWORD
+      # el APK release se firma con tu propia clave. Si no, se firma con la clave debug.
+      - name: Preparar keystore (opcional)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          fi
+
+      - name: Compilar APK debug y release
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle assembleDebug assembleRelease --stacktrace
+
+      - name: Subir APK debug
+        uses: actions/upload-artifact@v4
+        with:
+          name: CyberClean-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Subir APK release
+        uses: actions/upload-artifact@v4
+        with:
+          name: CyberClean-release-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      - name: Publicar en Releases
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(grep -m1 'versionName' app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')
+          TAG="v${VERSION}-build${{ github.run_number }}"
+          mkdir -p release-files
+          cp app/build/outputs/apk/release/*.apk "release-files/CyberClean-${VERSION}-release.apk"
+          cp app/build/outputs/apk/debug/*.apk "release-files/CyberClean-${VERSION}-debug.apk"
+          gh release create "$TAG" release-files/*.apk \
+            --target "$GITHUB_SHA" \
+            --title "CyberClean $VERSION (compilación ${{ github.run_number }})" \
+            --notes "APK listo para instalar. Usa el archivo -release.apk. Si ya tienes la app instalada, se actualiza encima sin perder datos."
